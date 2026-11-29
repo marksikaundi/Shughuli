@@ -15,6 +15,7 @@ ACCESS DATA: src/data/release-notes.ts.
 # What has been fixed
 
 CalendarLayout and TaskDateSheet components
+Add notification icon and color configuration
 
 - UI with its functionalities(
 Introducing customizable icons,

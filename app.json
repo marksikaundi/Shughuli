@@ -53,6 +53,8 @@
         "expo-notifications",
         {
           "enableRemoteNotifications": false,
+          "icon": "./assets/notification-icon.png",
+          "color": "#E15B52",
           "sounds": [
             "./assets/sounds/shughuli_chime.wav",
             "./assets/sounds/shughuli_bell.wav"

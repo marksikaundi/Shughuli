@@ -179,6 +179,22 @@ function solid(hex, size) {
   return new Jimp(size, size, Jimp.rgbaToInt(r, g, b, 255));
 }
 
+/**
+ * Android status-bar icon for notifications: 96x96, all white, transparent
+ * background. Android ignores colour and tints the alpha shape, so the launcher
+ * icon (opaque) would otherwise show as a plain square or nothing at all.
+ */
+async function notificationIcon(light) {
+  const size = 96;
+  const span = 72;
+  const letter = light.clone().autocrop({ tolerancePercent: 0.01, cropOnlyFrames: false });
+  const scale = span / Math.max(letter.bitmap.width, letter.bitmap.height);
+  letter.resize(Math.round(letter.bitmap.width * scale), Math.round(letter.bitmap.height * scale), Jimp.RESIZE_BICUBIC);
+  const canvas = new Jimp(size, size, 0x00000000);
+  canvas.composite(letter, Math.round((size - letter.bitmap.width) / 2), Math.round((size - letter.bitmap.height) / 2));
+  await canvas.writeAsync(path.join(ROOT, 'assets/notification-icon.png'));
+}
+
 async function main() {
   const source = await Jimp.read(SOURCE);
   const mask = await letterMask(source);
@@ -191,6 +207,8 @@ async function main() {
   const dark = await foreground(mask, DARK_INK);
   await light.writeAsync(path.join(OUT, 'foreground-light.png'));
   await dark.writeAsync(path.join(OUT, 'foreground-dark.png'));
+
+  await notificationIcon(light);
 
   const plugin = [];
   for (const icon of ICONS) {
