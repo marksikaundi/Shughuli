@@ -131,7 +131,6 @@ export const en = {
   features: 'App features',
   privacyPolicy: 'Privacy policy',
   terms: 'Terms of use',
-  licenses: 'Open-source licences',
   rate: 'Rate Shughuli',
   rateBody: 'Rating opens the App Store or Play Store after Shughuli is published. Nothing is sent today.',
   feedback: 'Send feedback',
@@ -175,7 +174,6 @@ export const en = {
   fontSize: 'Font size',
   currentPin: 'Enter your current PIN',
   photoFailed: 'Could not save that photo on this device.',
-  licensesIntro: 'Shughuli is built with these open-source projects.',
   privacyBody:
     'Shughuli keeps your tasks, notes, reminders, profile photo, and settings on this device. There is no Shughuli account, and the app does not sell your information.\n\nReminders are scheduled by the phone. Shughuli asks for notification permission when a reminder needs it. When “Hide sensitive information” is on, reminder text stays generic.\n\nGoogle Calendar is optional. If you connect it, Shughuli reads event titles, times, and notes from the Google calendars on this phone, about a year before and after today, and can save those events as tasks on the device. Scheduled tasks are written to a Shughuli calendar on that Google account. Google may then sync those events with your Google account. Shughuli does not upload your lists to a server of its own. You can refuse calendar access, and you can turn it off later in the phone’s settings. Clearing personal data removes the on-device tasks and the events Shughuli created for them.\n\nA backup or export leaves the device only when you share it. A profile photo you choose stays in the app until you remove it. Copies you save in Files, Drive, or Mail stay there until you delete them.\n\nYour PIN is stored in the device keystore. Biometrics stay with the operating system. Shughuli never receives your fingerprint or face.\n\nDelete all app data removes the on-device database, notes, and settings. It does not delete copies you already exported, or events you created yourself in Google Calendar. Uninstalling the app removes its on-device data. Questions about this policy can be sent through the contact details on the Play Store listing.',
   privacySwahili:
@@ -313,7 +311,6 @@ export const en = {
   inspirationThreeBody: 'Tick it off, take a breath, and let the day end.',
   weAreHiring: 'We are hiring!',
   legalSection: 'Legal',
-  acknowledgments: 'Acknowledgments',
   securityPolicy: 'Security Policy',
   termsOfService: 'Terms of Service',
   websiteBody: 'Shughuli does not publish a website. Tasks and settings stay on this device.',
@@ -609,12 +606,6 @@ export const en = {
   termsChangesTitle: 'Changes',
   termsChangesBody: 'These terms may change as the app grows. The latest version is always in the app, under Settings, About.',
   termsFooter: 'By using Shughuli you agree to these terms.',
-  licensesHeroTitle: 'Built on open source',
-  licensesCount: '{{count}} projects',
-  licensesGroupFramework: 'Framework and interface',
-  licensesGroupDevice: 'Device features',
-  licensesGroupData: 'Data and state',
-  licensesNote: 'Each project belongs to its authors and is used under its own license. Tap a project to read it on npm.',
 };
 
 export const sw: { [K in keyof typeof en]: string } = {
@@ -752,7 +743,6 @@ export const sw: { [K in keyof typeof en]: string } = {
   features: 'Vipengele',
   privacyPolicy: 'Sera ya faragha',
   terms: 'Masharti ya matumizi',
-  licenses: 'Leseni huria',
   rate: 'Kadiria Shughuli',
   rateBody: 'Ukadiriaji utafungua App Store au Play Store Shughuli ikishachapishwa. Hakuna kinachotumwa leo.',
   feedback: 'Tuma maoni',
@@ -796,7 +786,6 @@ export const sw: { [K in keyof typeof en]: string } = {
   fontSize: 'Ukubwa wa maandishi',
   currentPin: 'Weka PIN ya sasa',
   photoFailed: 'Picha haikuweza kuhifadhiwa kwenye kifaa hiki.',
-  licensesIntro: 'Shughuli imejengwa kwa miradi hii huria.',
   privacyBody:
     'Shughuli huhifadhi kazi, madokezo, vikumbusho, picha ya wasifu, na mipangilio kwenye kifaa hiki. Hakuna akaunti ya Shughuli, na programu haiuzi taarifa zako.\n\nVikumbusho hupangwa na simu. Shughuli huomba ruhusa ya arifa kikumbusho kinapohitajika. “Ficha taarifa nyeti” ikiwa imewashwa, maandishi ya kikumbusho hubaki ya jumla.\n\nGoogle Calendar si lazima. Ukiunganisha, Shughuli husoma majina, muda, na madokezo ya matukio kwenye kalenda za Google zilizo kwenye simu hii, takriban mwaka mmoja uliopita na mwaka mmoja ujao, na inaweza kuyahifadhi kama kazi kwenye kifaa. Kazi zilizopangwa huandikwa kwenye kalenda ya Shughuli ya akaunti hiyo ya Google. Google inaweza kusawazisha matukio hayo na akaunti yako ya Google. Shughuli haipeleki orodha kwenye seva yake. Unaweza kukataa ruhusa ya kalenda, na unaweza kuizima baadaye kwenye mipangilio ya simu. Kufuta data binafsi huondoa kazi za kifaa na matukio Shughuli iliyoyaunda.\n\nNakala au uhamishaji huondoka kwenye kifaa tu unaposhiriki. Picha ya wasifu unayochagua hubaki kwenye programu hadi uiondoe. Nakala unazotunza kwenye Files, Drive, au Mail hubaki huko hadi uzifute.\n\nPIN yako huhifadhiwa kwenye keystore ya kifaa. Bayometriki hubaki kwenye mfumo wa simu. Shughuli haioni alama ya kidole wala uso wako.\n\nKufuta data yote huondoa hifadhidata, madokezo, na mipangilio ya kifaa. Haifuti nakala ulizoshahamisha, wala matukio uliyoyaunda mwenyewe kwenye Google Calendar. Kuondoa programu hufuta data yake ya kifaa. Maswali kuhusu sera hii yanaweza kutumwa kupitia anwani iliyo kwenye ukurasa wa Play Store.',
   privacySwahili:
@@ -934,7 +923,6 @@ export const sw: { [K in keyof typeof en]: string } = {
   inspirationThreeBody: 'Liweke alama, vuta pumzi, na uache siku iishe.',
   weAreHiring: 'Tunaajiri!',
   legalSection: 'Kisheria',
-  acknowledgments: 'Shukrani',
   securityPolicy: 'Sera ya usalama',
   termsOfService: 'Masharti ya huduma',
   websiteBody: 'Shughuli haichapishi tovuti. Kazi na mipangilio hubaki kwenye kifaa hiki.',
@@ -1230,12 +1218,6 @@ export const sw: { [K in keyof typeof en]: string } = {
   termsChangesTitle: 'Mabadiliko',
   termsChangesBody: 'Masharti haya yanaweza kubadilika programu inapokua. Toleo la hivi karibuni liko ndani ya programu, chini ya Mipangilio, Kuhusu.',
   termsFooter: 'Kwa kutumia Shughuli unakubali masharti haya.',
-  licensesHeroTitle: 'Imejengwa kwa miradi huria',
-  licensesCount: 'Miradi {{count}}',
-  licensesGroupFramework: 'Mfumo na mwonekano',
-  licensesGroupDevice: 'Vipengele vya kifaa',
-  licensesGroupData: 'Data na hali',
-  licensesNote: 'Kila mradi ni wa waandishi wake na unatumika chini ya leseni yake. Gusa mradi kuusoma kwenye npm.',
 };
 
 export type SettingsCopy = typeof en;

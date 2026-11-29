@@ -80,7 +80,6 @@ export default function AboutScreen() {
 
         <Text style={styles.section}>{text.legalSection}</Text>
         <View style={styles.card}>
-          <AboutRow icon="star" label={text.acknowledgments} onPress={() => openDoc('licenses')} />
           <AboutRow icon="lock" label={text.privacyPolicy} onPress={() => openDoc('privacy')} />
           <AboutRow icon="shield" label={text.securityPolicy} onPress={() => openDoc('security')} />
           <AboutRow icon="doc" label={text.termsOfService} onPress={() => openDoc('terms')} last />

@@ -1,21 +1,27 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/icon';
 import { Screen, useNightStatus } from '@/components/screen';
 import { Night } from '@/constants/night';
-import { LICENSE_GROUPS, OPEN_SOURCE, countProjects, type LicenseGroupId } from '@/data/licenses';
 import { en, type SettingsCopy } from '@/i18n/messages';
-import { fill } from '@/i18n/translate';
 import { getCatalogId, useCopy } from '@/lib/settings-copy';
 
 type Item = { icon?: IconName; title: string; body: string };
 type Hero = { icon: IconName; title: string; body: string };
 type Page =
   | { kind: 'plain'; title: string; body: string }
-  | { kind: 'list'; title: string; hero: Hero; items: Item[]; numbered: boolean; footer: string; footerIcon?: IconName; sample: string }
-  | { kind: 'licenses'; title: string; hero: Hero; note: string; sample: string };
+  | {
+      kind: 'list';
+      title: string;
+      hero: Hero;
+      items: Item[];
+      numbered: boolean;
+      footer: string;
+      footerIcon?: IconName;
+      sample: string;
+    };
 
 export default function LegalScreen() {
   useNightStatus();
@@ -64,72 +70,34 @@ export default function LegalScreen() {
               </View>
               <Text style={styles.heroTitle}>{page.hero.title}</Text>
               <Text style={styles.heroBody}>{page.hero.body}</Text>
-              {page.kind === 'licenses' ? (
-                <View style={styles.pill}>
-                  <Text style={styles.pillText}>{fill(text.licensesCount, { count: countProjects() })}</Text>
-                </View>
-              ) : null}
             </View>
 
-            {page.kind === 'list' ? (
-              <>
-                <View style={[styles.card, styles.cardGap]}>
-                  {page.items.map((item, index) => (
-                    <View key={item.title}>
-                      <View style={styles.item}>
-                        {page.numbered ? (
-                          <View style={styles.badge}>
-                            <Text style={styles.number}>{index + 1}</Text>
-                          </View>
-                        ) : item.icon ? (
-                          <View style={styles.badge}>
-                            <Icon name={item.icon} size={18} color={Night.accent} />
-                          </View>
-                        ) : null}
-                        <View style={styles.itemCopy}>
-                          <Text style={styles.itemTitle}>{item.title}</Text>
-                          <Text style={styles.itemBody}>{item.body}</Text>
-                        </View>
+            <View style={[styles.card, styles.cardGap]}>
+              {page.items.map((item, index) => (
+                <View key={item.title}>
+                  <View style={styles.item}>
+                    {page.numbered ? (
+                      <View style={styles.badge}>
+                        <Text style={styles.number}>{index + 1}</Text>
                       </View>
-                      {index === page.items.length - 1 ? null : <View style={styles.line} />}
-                    </View>
-                  ))}
-                </View>
-                <View style={styles.footer}>
-                  {page.footerIcon ? <Icon name={page.footerIcon} size={18} color={Night.accent} /> : null}
-                  <Text style={[styles.footerText, page.footerIcon ? styles.footerLeft : null]}>{page.footer}</Text>
-                </View>
-              </>
-            ) : (
-              <>
-                {LICENSE_GROUPS.map((id) => (
-                  <View key={id}>
-                    <Text style={styles.section}>{groupTitle(id, text)}</Text>
-                    <View style={styles.card}>
-                      {OPEN_SOURCE[id].map((project, index) => (
-                        <View key={project.name}>
-                          <Pressable
-                            accessibilityRole="link"
-                            accessibilityLabel={`${project.name}, ${project.license}`}
-                            onPress={() => void Linking.openURL(`https://www.npmjs.com/package/${project.name}`).catch(() => undefined)}
-                            style={({ pressed }) => [styles.project, pressed && styles.pressed]}>
-                            <Text style={styles.projectName} numberOfLines={1}>
-                              {project.name}
-                            </Text>
-                            <View style={styles.license}>
-                              <Text style={styles.licenseText}>{project.license}</Text>
-                            </View>
-                            <Icon name="arrow" size={14} color={Night.faint} />
-                          </Pressable>
-                          {index === OPEN_SOURCE[id].length - 1 ? null : <View style={styles.line} />}
-                        </View>
-                      ))}
+                    ) : item.icon ? (
+                      <View style={styles.badge}>
+                        <Icon name={item.icon} size={18} color={Night.accent} />
+                      </View>
+                    ) : null}
+                    <View style={styles.itemCopy}>
+                      <Text style={styles.itemTitle}>{item.title}</Text>
+                      <Text style={styles.itemBody}>{item.body}</Text>
                     </View>
                   </View>
-                ))}
-                <Text style={[styles.footerText, styles.licensesNote]}>{page.note}</Text>
-              </>
-            )}
+                  {index === page.items.length - 1 ? null : <View style={styles.line} />}
+                </View>
+              ))}
+            </View>
+            <View style={styles.footer}>
+              {page.footerIcon ? <Icon name={page.footerIcon} size={18} color={Night.accent} /> : null}
+              <Text style={[styles.footerText, page.footerIcon ? styles.footerLeft : null]}>{page.footer}</Text>
+            </View>
           </>
         )}
       </ScrollView>
@@ -137,18 +105,16 @@ export default function LegalScreen() {
   );
 }
 
-function groupTitle(id: LicenseGroupId, text: SettingsCopy) {
-  if (id === 'framework') return text.licensesGroupFramework;
-  if (id === 'device') return text.licensesGroupDevice;
-  return text.licensesGroupData;
-}
-
 function pageFor(doc: string, text: SettingsCopy): Page {
   if (doc === 'terms') {
     return {
       kind: 'list',
       title: text.termsOfService,
-      hero: { icon: 'doc', title: text.termsHeroTitle, body: text.termsHeroBody },
+      hero: {
+        icon: 'doc',
+        title: text.termsHeroTitle,
+        body: text.termsHeroBody,
+      },
       numbered: true,
       items: [
         { title: text.termsPersonalTitle, body: text.termsPersonalBody },
@@ -166,29 +132,52 @@ function pageFor(doc: string, text: SettingsCopy): Page {
     return {
       kind: 'list',
       title: text.securityPolicy,
-      hero: { icon: 'shield', title: text.securityHeroTitle, body: text.securityHeroBody },
+      hero: {
+        icon: 'shield',
+        title: text.securityHeroTitle,
+        body: text.securityHeroBody,
+      },
       numbered: false,
       items: [
-        { icon: 'storage', title: text.securityLocalTitle, body: text.securityLocalBody },
-        { icon: 'lock', title: text.securityLockTitle, body: text.securityLockBody },
-        { icon: 'shield', title: text.securityPermTitle, body: text.securityPermBody },
-        { icon: 'calendar', title: text.securityCalendarTitle, body: text.securityCalendarBody },
-        { icon: 'eyeOff', title: text.securityHideTitle, body: text.securityHideBody },
-        { icon: 'share', title: text.securityShareTitle, body: text.securityShareBody },
-        { icon: 'trash', title: text.securityDeleteTitle, body: text.securityDeleteBody },
+        {
+          icon: 'storage',
+          title: text.securityLocalTitle,
+          body: text.securityLocalBody,
+        },
+        {
+          icon: 'lock',
+          title: text.securityLockTitle,
+          body: text.securityLockBody,
+        },
+        {
+          icon: 'shield',
+          title: text.securityPermTitle,
+          body: text.securityPermBody,
+        },
+        {
+          icon: 'calendar',
+          title: text.securityCalendarTitle,
+          body: text.securityCalendarBody,
+        },
+        {
+          icon: 'eyeOff',
+          title: text.securityHideTitle,
+          body: text.securityHideBody,
+        },
+        {
+          icon: 'share',
+          title: text.securityShareTitle,
+          body: text.securityShareBody,
+        },
+        {
+          icon: 'trash',
+          title: text.securityDeleteTitle,
+          body: text.securityDeleteBody,
+        },
       ],
       footer: text.securityReport,
       footerIcon: 'info',
       sample: text.securityLocalBody,
-    };
-  }
-  if (doc === 'licenses') {
-    return {
-      kind: 'licenses',
-      title: text.acknowledgments,
-      hero: { icon: 'globe', title: text.licensesHeroTitle, body: text.licensesIntro },
-      note: text.licensesNote,
-      sample: text.licensesNote,
     };
   }
   if (doc === 'website') return { kind: 'plain', title: text.visitSite, body: text.websiteBody };
@@ -347,44 +336,6 @@ const styles = StyleSheet.create({
   footerLeft: {
     marginLeft: 10,
     textAlign: 'left',
-  },
-  section: {
-    marginTop: 28,
-    marginLeft: 4,
-    color: Night.muted,
-    fontSize: 13,
-    fontWeight: 700,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-  },
-  project: {
-    minHeight: 52,
-    paddingHorizontal: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  projectName: {
-    flex: 1,
-    color: Night.text,
-    fontSize: 15,
-    fontWeight: 600,
-  },
-  license: {
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: 999,
-    backgroundColor: Night.accentSoft,
-  },
-  licenseText: {
-    color: Night.accent,
-    fontSize: 12,
-    fontWeight: 700,
-  },
-  licensesNote: {
-    flex: 0,
-    marginTop: 24,
-    paddingHorizontal: 8,
   },
   pressed: {
     opacity: 0.72,
