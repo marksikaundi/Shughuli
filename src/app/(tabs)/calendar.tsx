@@ -167,7 +167,8 @@ export default function UpcomingScreen() {
                       }}
                       style={styles.day}>
                       <Text style={styles.dayName}>{formatLocale(date, { weekday: 'narrow' }).slice(0, 1).toUpperCase()}</Text>
-                      <View style={[styles.dayNumber, active && styles.dayNumberActive]}>
+                      <View style={styles.dayNumber}>
+                        {active ? <View style={styles.dayNumberActive} /> : null}
                         <Text style={[styles.dayNumberText, active && styles.dayNumberTextActive]}>{date.getDate()}</Text>
                       </View>
                     </Pressable>
@@ -365,7 +366,8 @@ function MonthGrid({
         const hasTasks = date ? (marked.get(toDateKey(date))?.length ?? 0) > 0 : false;
         return (
           <Pressable key={key} disabled={!date} accessibilityRole="button" onPress={() => date && onSelect(date)} style={styles.cell}>
-            <View style={[styles.dayNumber, active && styles.dayNumberActive]}>
+            <View style={styles.dayNumber}>
+              {active ? <View style={styles.dayNumberActive} /> : null}
               {date ? <Text style={[styles.dayNumberText, active && styles.dayNumberTextActive]}>{date.getDate()}</Text> : null}
             </View>
             {hasTasks && !active ? <View style={styles.dot} /> : <View style={styles.dotSpacer} />}
@@ -510,7 +512,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // A freshly mounted circle; restyling the same view can lose its rounded corners on Android.
   dayNumberActive: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderCurve: 'circular',
     backgroundColor: Night.accent,
   },
   dayNumberText: {
