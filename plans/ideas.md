@@ -14,6 +14,8 @@ ACCESS DATA: src/data/release-notes.ts.
 
 # What has been fixed
 
+CalendarLayout and TaskDateSheet components
+
 - UI with its functionalities(
 Introducing customizable icons,
 QuickAdd and Task components,
