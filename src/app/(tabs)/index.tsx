@@ -158,7 +158,8 @@ function CalendarLayout({
           const marked = tasks.some((task) => task.date === day);
           return (
             <Pressable key={`${day}-${index}`} disabled={!day} onPress={() => onSelect(day)} style={styles.cell}>
-              <View style={[styles.cellFace, day === selected && styles.cellOn]}>
+              <View style={styles.cellFace}>
+                {day === selected ? <View style={styles.cellOn} /> : null}
                 {day ? <Text style={styles.cellText}>{number}</Text> : null}
               </View>
               {marked && day !== selected ? <View style={styles.dot} /> : null}
@@ -366,7 +367,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // A separate, freshly mounted circle. Changing the background of the same view
+  // on Android can drop its rounded corners and leave a square behind the date.
   cellOn: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderCurve: 'circular',
     backgroundColor: Night.accent,
   },
   cellText: {

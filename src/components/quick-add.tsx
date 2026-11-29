@@ -406,7 +406,8 @@ export function TaskDateSheet({
                     const active = key === draftDate;
                     return (
                       <Pressable key={key} accessibilityRole="button" onPress={() => choose(key)} style={styles.cell}>
-                        <View style={[styles.day, active && styles.dayOn]}>
+                        <View style={styles.day}>
+                          {active ? <View style={styles.dayOn} /> : null}
                           <Text style={[styles.dayText, !inMonth && styles.dayMuted, active && styles.dayTextOn]}>{day.getDate()}</Text>
                         </View>
                       </Pressable>
@@ -801,7 +802,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // A freshly mounted circle; restyling the same view can lose its rounded corners on Android.
   dayOn: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderCurve: 'circular',
     backgroundColor: Night.accent,
   },
   dayText: {
