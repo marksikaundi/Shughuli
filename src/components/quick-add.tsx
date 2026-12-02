@@ -15,7 +15,7 @@ import { Icon, type IconName } from '@/components/icon';
 import { Night } from '@/constants/night';
 import { Layout } from '@/constants/palette';
 import type { Priority } from '@/data/model';
-import { formatClock, startOfWeek, toDateKey, todayKey, useTasks } from '@/data/tasks';
+import { formatClock, isPastDate, notBeforeToday, startOfWeek, toDateKey, todayKey, useTasks } from '@/data/tasks';
 import { useProjects } from '@/data/projects';
 import { formatLocale, formatMonthYear } from '@/i18n/format';
 import { fill, useCopy } from '@/lib/settings-copy';
@@ -42,7 +42,7 @@ export function QuickAdd({ onClose, bottomInset, initialDate = '' }: { onClose: 
   const [tagOpen, setTagOpen] = useState(false);
   const [project, setProject] = useState('');
   const [priority, setPriority] = useState<Priority>(priorityDefault);
-  const presetDate = /^\d{4}-\d{2}-\d{2}$/.test(initialDate) ? initialDate : '';
+  const presetDate = /^\d{4}-\d{2}-\d{2}$/.test(initialDate) ? notBeforeToday(initialDate) : '';
   const [date, setDate] = useState(() => presetDate || todayKey());
   const [dateChosen, setDateChosen] = useState(Boolean(presetDate));
   const [time, setTime] = useState<string | null>(null);
@@ -309,7 +309,11 @@ export function TaskDateSheet({
   const [draftTime, setDraftTime] = useState<string | null>(time);
   const [phrase, setPhrase] = useState(() => phraseFor(date, time, today, tomorrow, weekend, timeFormat, text));
   const [timeOpen, setTimeOpen] = useState(time != null);
-  const [origin] = useState(() => keyToDate(date));
+  // Always start the calendar at today so past months are not offered when creating or rescheduling.
+  const [origin] = useState(() => {
+    const base = keyToDate(today);
+    return new Date(base.getFullYear(), base.getMonth(), 1);
+  });
   const months = useMemo(() => {
     const selected = keyToDate(draftDate);
     const span = Math.max(2, (selected.getFullYear() - origin.getFullYear()) * 12 + (selected.getMonth() - origin.getMonth()) + 1);
@@ -344,7 +348,11 @@ export function TaskDateSheet({
       nextWeekWord: text.nextWeekPhrase,
     });
     if (!parsed) return;
-    if (parsed.date) setDraftDate(parsed.date);
+    if (parsed.date) {
+      const nextDate = notBeforeToday(parsed.date, today);
+      setDraftDate(nextDate);
+      setPhrase(phraseFor(nextDate, parsed.time ?? draftTime, today, tomorrow, weekend, timeFormat, text));
+    }
     if (parsed.time) {
       setDraftTime(parsed.time);
       setTimeOpen(true);
@@ -352,6 +360,7 @@ export function TaskDateSheet({
   }
 
   function choose(next: string) {
+    if (isPastDate(next, today)) return;
     setDraftDate(next);
     setPhrase(phraseFor(next, draftTime, today, tomorrow, weekend, timeFormat, text));
   }
@@ -403,12 +412,19 @@ export function TaskDateSheet({
                   {month.days.map((day) => {
                     const key = toDateKey(day);
                     const inMonth = day.getMonth() === keyToDate(month.key).getMonth();
+                    const past = isPastDate(key, today);
                     const active = key === draftDate;
                     return (
-                      <Pressable key={key} accessibilityRole="button" onPress={() => choose(key)} style={styles.cell}>
+                      <Pressable
+                        key={key}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: active, disabled: past }}
+                        disabled={past}
+                        onPress={() => choose(key)}
+                        style={styles.cell}>
                         <View style={styles.day}>
                           {active ? <View style={styles.dayOn} /> : null}
-                          <Text style={[styles.dayText, !inMonth && styles.dayMuted, active && styles.dayTextOn]}>{day.getDate()}</Text>
+                          <Text style={[styles.dayText, (!inMonth || past) && styles.dayMuted, active && styles.dayTextOn]}>{day.getDate()}</Text>
                         </View>
                       </Pressable>
                     );
@@ -446,7 +462,11 @@ export function TaskDateSheet({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={text.save}
-            onPress={() => onSave(draftDate, draftTime)}
+            onPress={() => {
+              // Keep an existing overdue date only if the user left it unchanged; otherwise require today or later.
+              const next = isPastDate(draftDate, today) ? (draftDate === date ? date : today) : draftDate;
+              onSave(next, draftTime);
+            }}
             style={styles.save}>
             <Text style={styles.saveText}>{text.save}</Text>
           </Pressable>

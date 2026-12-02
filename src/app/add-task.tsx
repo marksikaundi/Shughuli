@@ -20,7 +20,7 @@ import { Screen } from '@/components/screen';
 import { TaskEditor } from '@/components/task-editor';
 import { Layout, Palette, cardShadow } from '@/constants/palette';
 import { useProjects } from '@/data/projects';
-import { formatClock, formatDate, todayKey, useTasks, type Priority, type Task } from '@/data/tasks';
+import { formatClock, formatDate, notBeforeToday, todayKey, useTasks, type Priority, type Task } from '@/data/tasks';
 import { useCopy } from '@/lib/settings-copy';
 import { usePreferencesStore } from '@/store/preferences';
 
@@ -73,7 +73,10 @@ function TaskForm({ task, initialProject = '', initialDate = '' }: { task?: Task
   const [tagDraft, setTagDraft] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [date, setDate] = useState(task?.date ?? (initialDate || todayKey()));
+  const [date, setDate] = useState(() => {
+    if (task?.date) return task.date;
+    return initialDate ? notBeforeToday(initialDate) : todayKey();
+  });
   const [start, setStart] = useState(task?.start ?? planningStart);
   const [scheduleOpen, setScheduleOpen] = useState<'date' | 'time' | null>(null);
 
@@ -336,7 +339,7 @@ function TaskForm({ task, initialProject = '', initialDate = '' }: { task?: Task
         value={date}
         weekStartsOn={weekStartsOn}
         onClose={() => setScheduleOpen(null)}
-        onSelect={setDate}
+        onSelect={(next) => setDate(notBeforeToday(next))}
       />
       <TimePopup
         visible={scheduleOpen === 'time'}

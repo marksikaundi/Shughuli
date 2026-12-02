@@ -147,8 +147,9 @@ export default function UpcomingScreen() {
               week={week}
               marked={byDay}
               onSelect={(date) => {
+                const key = toDateKey(date);
                 setSelected(date);
-                openForDate(toDateKey(date));
+                if (key >= today) openForDate(key);
               }}
             />
           ) : (
@@ -163,7 +164,7 @@ export default function UpcomingScreen() {
                       accessibilityRole="button"
                       onPress={() => {
                         setSelected(date);
-                        openForDate(key);
+                        if (key >= today) openForDate(key);
                       }}
                       style={styles.day}>
                       <Text style={styles.dayName}>{formatLocale(date, { weekday: 'narrow' }).slice(0, 1).toUpperCase()}</Text>
@@ -208,17 +209,27 @@ export default function UpcomingScreen() {
               return (
                 <View key={key} style={styles.block}>
                   <View style={styles.dayHead}>
-                    <Pressable accessibilityRole="button" onPress={() => openForDate(key)} style={styles.dayLabelButton}>
-                      <Text style={[styles.dayLabel, quiet && styles.dayLabelQuiet]}>{label}</Text>
-                    </Pressable>
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={text.addTask}
-                      hitSlop={8}
-                      onPress={() => openForDate(key)}
-                      style={styles.add}>
-                      <Icon name="plus" size={20} color={quiet ? '#9A9A9A' : Night.text} />
+                      disabled={key < today}
+                      onPress={() => {
+                        if (key >= today) openForDate(key);
+                      }}
+                      style={styles.dayLabelButton}>
+                      <Text style={[styles.dayLabel, quiet && styles.dayLabelQuiet]}>{label}</Text>
                     </Pressable>
+                    {key >= today ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={text.addTask}
+                        hitSlop={8}
+                        onPress={() => openForDate(key)}
+                        style={styles.add}>
+                        <Icon name="plus" size={20} color={quiet ? '#9A9A9A' : Night.text} />
+                      </Pressable>
+                    ) : (
+                      <View style={styles.add} />
+                    )}
                   </View>
                   {items.map((task) => (
                     <View key={task.id} style={selecting && picked.includes(task.id) ? styles.picked : null}>

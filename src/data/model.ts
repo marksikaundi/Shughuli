@@ -75,6 +75,16 @@ export function toDateKey(date: Date) {
   return `${year}-${month}-${day}`;
 }
 
+/** True when `date` is before today in the app's timezone. */
+export function isPastDate(date: string, today = todayKey()) {
+  return date < today;
+}
+
+/** Clamps a date key to today when it would land in the past. */
+export function notBeforeToday(date: string, today = todayKey()) {
+  return isPastDate(date, today) ? today : date;
+}
+
 export function startOfWeek(date: Date, weekStartsOn: WeekStart = getRuntimePrefs().weekStartsOn) {
   const copy = new Date(date);
   const weekday = copy.getDay();

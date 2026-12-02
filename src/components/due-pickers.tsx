@@ -3,7 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewIn
 
 import { Icon } from '@/components/icon';
 import { Palette, cardShadow } from '@/constants/palette';
-import { startOfWeek, toDateKey, todayKey } from '@/data/model';
+import { isPastDate, startOfWeek, toDateKey, todayKey } from '@/data/model';
 import { formatAccessibleDate, formatMonthYear, formatWeekday } from '@/i18n/format';
 import type { TimeFormat, WeekStart } from '@/lib/runtime-prefs';
 import { useCopy } from '@/lib/settings-copy';
@@ -48,22 +48,37 @@ function CalendarBody({
   onSelect: (value: string) => void;
 }) {
   const text = useCopy();
-  const selected = keyToDate(value);
-  const [cursor, setCursor] = useState(() => new Date(selected.getFullYear(), selected.getMonth(), 1));
   const currentDay = todayKey();
+  const selected = keyToDate(value < currentDay ? currentDay : value);
+  const [cursor, setCursor] = useState(() => new Date(selected.getFullYear(), selected.getMonth(), 1));
   const monthLabel = formatMonthYear(cursor);
   const weekdays = weekdayLabels(weekStartsOn);
   const days = monthDays(cursor, weekStartsOn);
+  const earliest = keyToDate(currentDay);
+  const atMinMonth = cursor.getFullYear() < earliest.getFullYear() || (cursor.getFullYear() === earliest.getFullYear() && cursor.getMonth() <= earliest.getMonth());
 
   function shiftMonth(amount: number) {
-    setCursor((current) => new Date(current.getFullYear(), current.getMonth() + amount, 1));
+    setCursor((current) => {
+      const next = new Date(current.getFullYear(), current.getMonth() + amount, 1);
+      if (amount < 0 && (next.getFullYear() < earliest.getFullYear() || (next.getFullYear() === earliest.getFullYear() && next.getMonth() < earliest.getMonth()))) {
+        return current;
+      }
+      return next;
+    });
   }
 
   return (
     <>
       <View style={styles.calendarHeader}>
-        <Pressable accessibilityRole="button" accessibilityLabel={text.previousMonth} hitSlop={8} onPress={() => shiftMonth(-1)} style={styles.nav}>
-          <Icon name="back" size={18} color={Palette.ink} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={text.previousMonth}
+          accessibilityState={{ disabled: atMinMonth }}
+          disabled={atMinMonth}
+          hitSlop={8}
+          onPress={() => shiftMonth(-1)}
+          style={[styles.nav, atMinMonth && styles.navDisabled]}>
+          <Icon name="back" size={18} color={atMinMonth ? Palette.faint : Palette.ink} />
         </Pressable>
         <Text style={styles.month}>{monthLabel}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel={text.nextMonth} hitSlop={8} onPress={() => shiftMonth(1)} style={styles.nav}>
@@ -81,21 +96,24 @@ function CalendarBody({
         {days.map((day) => {
           const key = toDateKey(day);
           const inMonth = day.getMonth() === cursor.getMonth();
-          const active = key === value;
+          const past = isPastDate(key, currentDay);
+          const active = key === value && !past;
           const today = key === currentDay;
           return (
             <Pressable
               key={key}
               accessibilityRole="button"
               accessibilityLabel={formatAccessibleDate(day)}
-              accessibilityState={{ selected: active }}
+              accessibilityState={{ selected: active, disabled: past }}
+              disabled={past}
               onPress={() => {
+                if (past) return;
                 onSelect(key);
                 onClose();
               }}
               style={styles.cell}>
               <View style={[styles.day, active && styles.dayActive, today && !active && styles.dayToday]}>
-                <Text style={[styles.dayText, !inMonth && styles.dayOutside, active && styles.dayTextActive]}>{day.getDate()}</Text>
+                <Text style={[styles.dayText, (!inMonth || past) && styles.dayOutside, active && styles.dayTextActive]}>{day.getDate()}</Text>
               </View>
             </Pressable>
           );
@@ -330,6 +348,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: Palette.wash,
+  },
+  navDisabled: {
+    opacity: 0.45,
   },
   month: {
     color: Palette.ink,

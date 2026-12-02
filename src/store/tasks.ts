@@ -5,7 +5,19 @@ import { create } from 'zustand';
 import { getDb } from '@/db/client';
 import { migrateDb } from '@/db/migrate';
 import { taskTable } from '@/db/schema';
-import { addMinutes, type Priority, type Subtask, type Task, type TaskCategory, type TaskComment, type TaskDraft, type TaskKind, type TaskStatus } from '@/data/model';
+import {
+  addMinutes,
+  notBeforeToday,
+  todayKey,
+  type Priority,
+  type Subtask,
+  type Task,
+  type TaskCategory,
+  type TaskComment,
+  type TaskDraft,
+  type TaskKind,
+  type TaskStatus,
+} from '@/data/model';
 import { getCopy } from '@/i18n/translate';
 import { deleteAllNotes, deleteTaskNote, saveTaskNote } from '@/lib/notes';
 import { clearSyncedEvents, removeTaskFromCalendar, syncAllTasks, syncTaskToCalendar } from '@/lib/google-calendar';
@@ -55,18 +67,21 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     return hydrating;
   },
   addTask: async (draft) => {
-    const task = draftToTask(draft);
+    const task = draftToTask({ ...draft, date: notBeforeToday(draft.date) });
     await rememberTask(task);
     set({ tasks: [task, ...get().tasks.filter((item) => item.id !== task.id)] });
   },
   updateTask: async (id, draft) => {
     const current = get().tasks.find((item) => item.id === id);
     if (!current) throw new Error(getCopy().taskGoneError);
+    const today = todayKey();
+    // Keep an existing overdue date if the user did not change it; never move a task into the past.
+    const nextDate = draft.date < today ? (draft.date === current.date ? current.date : today) : draft.date;
     const task: Task = {
       ...current,
       title: draft.title,
       description: draft.description,
-      date: draft.date,
+      date: nextDate,
       start: draft.start,
       end: draft.start === current.start ? current.end : addMinutes(draft.start, getRuntimePrefs().defaultDuration),
       priority: draft.priority,

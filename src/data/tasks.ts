@@ -2,6 +2,8 @@ export {
   addMinutes,
   formatClock,
   formatDate,
+  isPastDate,
+  notBeforeToday,
   periodOf,
   splitClock,
   startOfWeek,
