@@ -67,7 +67,8 @@ export default function CalendarSettingsScreen() {
     setBusy(kind);
     try {
       const next = kind === 'google' ? await connectGoogleCalendar(true) : await connectOutlookCalendar(true);
-      await pullGoogleEvents((incoming) => useTaskStore.getState().importTasks(incoming));
+      await useTaskStore.getState().dedupeImportedTasks();
+      await pullGoogleEvents((incoming) => useTaskStore.getState().importTasks(incoming), useTaskStore.getState().tasks);
       await syncAllTasks(useTaskStore.getState().tasks);
       setLinks(next);
     } catch (error) {

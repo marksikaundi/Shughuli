@@ -8,7 +8,7 @@ import { AppLockShell } from '@/components/app-lock-shell';
 import { ForceUpdateGate } from '@/components/force-update-gate';
 import { Palette } from '@/constants/palette';
 import { useCopy } from '@/lib/settings-copy';
-import { syncAllTasks } from '@/lib/google-calendar';
+import { releaseImportedCopies, syncAllTasks } from '@/lib/google-calendar';
 import { syncPlannedReminders } from '@/lib/planned-reminders';
 import { usePreferencesStore } from '@/store/preferences';
 import { useProjectStore } from '@/store/projects';
@@ -39,7 +39,10 @@ export default function RootLayout() {
         if (useTaskStore.getState().error) return;
         await useTaskStore.getState().syncReminders();
         await syncPlannedReminders(usePreferencesStore.getState().prefs);
-        await syncAllTasks(useTaskStore.getState().tasks);
+        await useTaskStore.getState().dedupeImportedTasks();
+        const tasks = useTaskStore.getState().tasks;
+        await releaseImportedCopies(tasks.filter((task) => task.id.startsWith('task-g-')).map((task) => task.id));
+        await syncAllTasks(tasks);
       })
       .finally(() => {
         SplashScreen.hideAsync();

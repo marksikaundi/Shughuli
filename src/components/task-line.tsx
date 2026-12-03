@@ -48,12 +48,17 @@ export function TaskLine({
   const done = task.status === 'done';
   const today = todayKey();
   const soon = daysUntil(task.date);
+  const when = keyToDate(task.date);
   const dateLabel =
     task.date === today
       ? text.today
       : soon > 0 && soon < 7
-        ? formatLocale(keyToDate(task.date), { weekday: 'long' })
-        : formatLocale(keyToDate(task.date), { day: 'numeric', month: 'short' });
+        ? formatLocale(when, { weekday: 'long' })
+        : formatLocale(when, {
+            day: 'numeric',
+            month: 'short',
+            ...(when.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }),
+          });
   const dateColor = task.date === today ? '#3CBF73' : soon > 0 && soon < 7 ? '#C4B5FD' : Night.muted;
   const border = Night.faint;
 

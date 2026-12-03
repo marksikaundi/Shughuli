@@ -20,7 +20,7 @@ import {
 } from '@/data/model';
 import { getCopy } from '@/i18n/translate';
 import { deleteAllNotes, deleteTaskNote, saveTaskNote } from '@/lib/notes';
-import { clearSyncedEvents, removeTaskFromCalendar, syncAllTasks, syncTaskToCalendar } from '@/lib/google-calendar';
+import { clearSyncedEvents, duplicateImportedIds, removeTaskFromCalendar, syncAllTasks, syncTaskToCalendar } from '@/lib/google-calendar';
 import { prepareReminders, scheduleTaskReminder } from '@/lib/reminders';
 import { playCompleteTone } from '@/lib/complete-tone';
 import { getRuntimePrefs } from '@/lib/runtime-prefs';
@@ -50,6 +50,7 @@ type TaskState = {
   clearTasks: () => Promise<void>;
   replaceTasks: (tasks: Task[]) => Promise<void>;
   importTasks: (tasks: Task[]) => Promise<void>;
+  dedupeImportedTasks: () => Promise<void>;
   syncReminders: () => Promise<void>;
 };
 
@@ -132,6 +133,12 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     if (incoming.length === 0) return;
     for (const task of incoming) await persistTask(task, 'insert', false);
     set({ tasks: await readTasks() });
+  },
+  dedupeImportedTasks: async () => {
+    const drop = new Set(duplicateImportedIds(get().tasks));
+    if (drop.size === 0) return;
+    for (const id of drop) await forgetTask(id);
+    set({ tasks: get().tasks.filter((task) => !drop.has(task.id)) });
   },
   syncReminders: async () => {
     const db = await getDb();

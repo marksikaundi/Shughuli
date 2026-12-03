@@ -11,7 +11,10 @@ const CALENDAR_TITLE = 'Shughuli';
 type Links = {
   calendarId: string;
   account: string;
+  /** Events Shughuli created, keyed by task id. */
   events: Record<string, string>;
+  /** Device-calendar events already copied in, keyed by task id. Never written back. */
+  imported?: Record<string, string>;
   googleAccount?: string;
   outlookAccount?: string;
   outlookCalendarId?: string;
@@ -83,7 +86,7 @@ async function ensureCalendarPermission(consent: boolean) {
   if (!permission.granted) throw new Error(getCopy().allowCalendar);
 }
 
-export async function pullGoogleEvents(save: (tasks: Task[]) => Promise<void>) {
+export async function pullGoogleEvents(save: (tasks: Task[]) => Promise<void>, existing: Task[] = []) {
   const links = await readLinks();
   if (!links || Platform.OS === 'web') return;
   const permission = await Calendar.getCalendarPermissionsAsync();
@@ -98,19 +101,24 @@ export async function pullGoogleEvents(save: (tasks: Task[]) => Promise<void>) {
   const end = new Date();
   end.setFullYear(end.getFullYear() + 1);
   end.setHours(23, 59, 59, 999);
-  const known = new Set(Object.values(links.events));
+  const known = new Set([...Object.values(links.events), ...Object.values(links.imported ?? {})]);
+  const seen = new Set(existing.map(eventSlot));
   const events = await Calendar.getEventsAsync(
     calendars.map((calendar) => calendar.id),
     start,
     end,
   );
   const incoming: Task[] = [];
+  const imported = (links.imported ??= {});
 
   events.forEach((event, index) => {
     if (!event.id || known.has(event.id)) return;
     const task = eventToTask(event, incoming.length + index);
+    const slot = eventSlot(task);
     known.add(event.id);
-    links.events[task.id] = event.id;
+    if (seen.has(slot)) return;
+    seen.add(slot);
+    imported[task.id] = event.id;
     incoming.push(task);
   });
 
@@ -141,12 +149,45 @@ export function clearSyncedEvents() {
   return enqueue(async () => {
     const links = await readLinks();
     if (!links) return;
-    for (const eventId of Object.values(links.events)) {
-      await deleteEvent(eventId);
+    for (const [taskId, eventId] of Object.entries(links.events)) {
+      if (isImportedTask(taskId)) await deleteOwnedCopy(eventId);
+      else await deleteEvent(eventId);
     }
     links.events = {};
+    links.imported = {};
     await writeLinks(links);
   });
+}
+
+/** Drop Shughuli copies of events that originally came from Google or Outlook. */
+export function releaseImportedCopies(taskIds: string[]) {
+  return enqueue(async () => {
+    const links = await readLinks();
+    if (!links) return;
+    let changed = false;
+    for (const taskId of taskIds) {
+      if (!isImportedTask(taskId)) continue;
+      const eventId = links.events[taskId];
+      if (!eventId) continue;
+      await deleteOwnedCopy(eventId);
+      delete links.events[taskId];
+      changed = true;
+    }
+    if (changed) await writeLinks(links);
+  });
+}
+
+/** Ids of repeated calendar imports. The earliest copy of each title and time is kept. */
+export function duplicateImportedIds(tasks: Task[]) {
+  const seen = new Set<string>();
+  const drop: string[] = [];
+  const imported = tasks.filter((task) => isImportedTask(task.id)).sort((left, right) => left.id.localeCompare(right.id));
+  for (const task of imported) {
+    const slot = eventSlot(task);
+    if (seen.has(slot)) drop.push(task.id);
+    else seen.add(slot);
+  }
+  return drop;
 }
 
 export async function googleEventsOn(date: Date): Promise<GoogleScheduleItem[]> {
@@ -160,12 +201,13 @@ export async function googleEventsOn(date: Date): Promise<GoogleScheduleItem[]> 
   if (calendars.length === 0) return [];
   const start = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, 0);
   const end = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59, 999);
-  const mirrored = new Set(Object.values(links.events));
+  const mirrored = new Set([...Object.values(links.events), ...Object.values(links.imported ?? {})]);
   const events = await Calendar.getEventsAsync(
     calendars.map((calendar) => calendar.id),
     start,
     end,
   );
+  const seen = new Set<string>();
   return events
     .filter((event) => !mirrored.has(event.id))
     .map((event) => ({
@@ -174,12 +216,20 @@ export async function googleEventsOn(date: Date): Promise<GoogleScheduleItem[]> 
       start: clockFrom(event.startDate),
       end: clockFrom(event.endDate),
     }))
+    .filter((item) => {
+      const slot = `${item.title.trim().toLowerCase()}|${item.start}`;
+      if (seen.has(slot)) return false;
+      seen.add(slot);
+      return true;
+    })
     .sort((a, b) => a.start.localeCompare(b.start));
 }
 
 async function upsertTask(task: Task) {
   const links = await readLinks();
   if (!links || Platform.OS === 'web') return;
+  // Imported events already live on the phone calendar. Writing them again created the extra copies.
+  if (isImportedTask(task.id) || links.imported?.[task.id]) return;
   if (!task.scheduled || task.status === 'done') {
     await dropTask(task.id, links);
     return;
@@ -217,9 +267,14 @@ async function dropTask(taskId: string, known?: Links) {
   const links = known ?? (await readLinks());
   if (!links) return;
   const eventId = links.events[taskId];
-  if (!eventId) return;
-  await deleteEvent(eventId);
-  delete links.events[taskId];
+  const importedId = links.imported?.[taskId];
+  if (!eventId && !importedId) return;
+  if (eventId) {
+    if (isImportedTask(taskId)) await deleteOwnedCopy(eventId);
+    else await deleteEvent(eventId);
+    delete links.events[taskId];
+  }
+  if (importedId) delete links.imported?.[taskId];
   await writeLinks(links);
 }
 
@@ -228,6 +283,18 @@ async function deleteEvent(eventId: string) {
     await Calendar.deleteEventAsync(eventId);
   } catch {
     // The event may already have been removed in Google Calendar.
+  }
+}
+
+async function deleteOwnedCopy(eventId: string) {
+  try {
+    const event = await Calendar.getEventAsync(eventId);
+    const calendars = await Calendar.getCalendarsAsync(Calendar.EntityTypes.EVENT);
+    const calendar = calendars.find((item) => item.id === event.calendarId);
+    if (calendar?.title !== CALENDAR_TITLE) return;
+    await Calendar.deleteEventAsync(eventId);
+  } catch {
+    // Leave the original Google or Outlook event in place.
   }
 }
 
@@ -263,7 +330,29 @@ async function connectedCalendars(links: Links) {
   const google = links.googleAccount || !links.outlookAccount ? calendars.filter(isGoogle) : [];
   const outlook = links.outlookAccount ? calendars.filter(isOutlook) : [];
   const chosen = [...google, ...outlook];
-  return chosen.length > 0 ? chosen : calendars.filter(isGoogle);
+  return uniqueSources(chosen.length > 0 ? chosen : calendars.filter(isGoogle));
+}
+
+function uniqueSources(calendars: Calendar.Calendar[]) {
+  const seen = new Set<string>();
+  return calendars.filter((calendar) => {
+    if (calendar.title === CALENDAR_TITLE) return false;
+    const identity = [calendar.source?.type ?? '', calendar.ownerAccount || calendar.source?.name || '', calendar.title]
+      .map((part) => part.trim().toLowerCase())
+      .join('|');
+    if (seen.has(identity)) return false;
+    seen.add(identity);
+    return true;
+  });
+}
+
+function isImportedTask(taskId: string) {
+  return taskId.startsWith('task-g-');
+}
+
+export function eventSlot(task: Pick<Task, 'title' | 'date' | 'start'>) {
+  const start = task.start === '00:00' ? '09:00' : task.start;
+  return `${task.title.trim().toLowerCase()}|${task.date}|${start}`;
 }
 
 function isOutlook(calendar: Calendar.Calendar) {
@@ -345,6 +434,7 @@ async function readLinks(): Promise<Links | null> {
       calendarId: parsed.calendarId,
       account: parsed.account,
       events: parsed.events ?? {},
+      imported: parsed.imported ?? {},
       googleAccount: typeof parsed.googleAccount === 'string' ? parsed.googleAccount : undefined,
       outlookAccount: typeof parsed.outlookAccount === 'string' ? parsed.outlookAccount : undefined,
       outlookCalendarId: typeof parsed.outlookCalendarId === 'string' ? parsed.outlookCalendarId : undefined,
