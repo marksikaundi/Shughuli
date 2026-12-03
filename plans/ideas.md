@@ -16,4 +16,5 @@ ACCESS DATA: src/data/release-notes.ts.
 
 - UI with its functionalities(
 improved the pasted date from creating tasks
+synchronization and event handling:
 )
