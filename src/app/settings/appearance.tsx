@@ -5,25 +5,24 @@ import { Alert, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { NightCard, NightFoot, NightPage, NightSwitch } from '@/components/settings/night-page';
 import { useSave } from '@/components/settings/page';
+import { TimeZoneSheet } from '@/components/settings/time-zone-sheet';
 import { Night } from '@/constants/night';
 import type { Preferences } from '@/data/preferences';
 import { formatLocale } from '@/i18n/format';
 import { playCompleteTone } from '@/lib/complete-tone';
 import { useCopy } from '@/lib/settings-copy';
+import { timeZoneCity } from '@/lib/time-zones';
 import { usePreferencesStore } from '@/store/preferences';
 
 type Sheet = 'home' | 'zone' | 'week' | 'next' | 'weekend' | 'links' | 'tone' | 'right' | 'left' | null;
-
-const ZONES = ['Europe/Amsterdam', 'Africa/Nairobi', 'Africa/Lagos', 'America/New_York', 'America/Los_Angeles', 'Asia/Dubai', 'Asia/Kolkata', 'Asia/Tokyo', 'UTC'];
 
 export default function AppearanceScreen() {
   const text = useCopy();
   const prefs = usePreferencesStore((state) => state.prefs);
   const save = useSave();
   const [sheet, setSheet] = useState<Sheet>(null);
-  const deviceZone = deviceTimeZone();
   const homeLabel = prefs.homeView === 'inbox' ? text.inbox : prefs.homeView === 'upcoming' ? text.upcoming : text.today;
-  const zoneLabel = prefs.timeZone || deviceZone;
+  const zoneLabel = prefs.timeZone ? timeZoneCity(prefs.timeZone) : text.deviceTimezone;
   const linkLabel = prefs.webLinks === 'browser' ? text.linkInBrowser : text.linkInApp;
 
   return (
@@ -102,15 +101,13 @@ export default function AppearanceScreen() {
           void save({ homeView: homeView as Preferences['homeView'] });
         }}
       />
-      <ChoiceSheet
+      <TimeZoneSheet
         visible={sheet === 'zone'}
-        title={text.timezone}
-        selected={prefs.timeZone || deviceZone}
-        options={[{ id: deviceZone, label: `${deviceZone} · ${text.deviceTimezone}` }, ...ZONES.filter((zone) => zone !== deviceZone).map((zone) => ({ id: zone, label: zone }))]}
+        selected={prefs.timeZone}
         onClose={() => setSheet(null)}
         onSelect={(timeZone) => {
           setSheet(null);
-          void save({ timeZone: timeZone === deviceZone ? '' : timeZone });
+          void save({ timeZone });
         }}
       />
       <ChoiceSheet
@@ -226,20 +223,16 @@ function weekdayName(day: number) {
   return formatLocale(new Date(2026, 0, 4 + day), { weekday: 'long' });
 }
 
-function deviceTimeZone() {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-  } catch {
-    return 'UTC';
-  }
-}
-
 function ValueRow({ label, value, onPress, last = false }: { label: string; value?: string; onPress: () => void; last?: boolean }) {
   return (
     <View>
       <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
         <Text style={styles.label}>{label}</Text>
-        {value ? <Text style={styles.value}>{value}</Text> : null}
+        {value ? (
+          <Text style={styles.value} numberOfLines={1}>
+            {value}
+          </Text>
+        ) : null}
         <Icon name="chevron" size={16} color={Night.faint} />
       </Pressable>
       {last ? null : <View style={styles.line} />}
