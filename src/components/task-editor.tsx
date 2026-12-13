@@ -3,6 +3,7 @@ import { useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -53,6 +54,7 @@ export function TaskEditor({ task }: { task: Task }) {
   const [timeOpen, setTimeOpen] = useState(false);
   const [subtasksOpen, setSubtasksOpen] = useState(true);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
   const today = todayKey();
@@ -88,16 +90,8 @@ export function TaskEditor({ task }: { task: Task }) {
   }
 
   function confirmDelete() {
-    Alert.alert(text.deleteTaskTitle, text.deleteTaskBody, [
-      { text: text.cancel, style: 'cancel' },
-      {
-        text: text.delete,
-        style: 'destructive',
-        onPress: () => {
-          void remove();
-        },
-      },
-    ]);
+    setMoreOpen(false);
+    setConfirmOpen(true);
   }
 
   async function remove() {
@@ -323,6 +317,37 @@ export function TaskEditor({ task }: { task: Task }) {
         onClose={() => setTimeOpen(false)}
         onSelect={setStart}
       />
+      <Modal visible={confirmOpen} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setConfirmOpen(false)}>
+        <Pressable accessibilityRole="button" accessibilityLabel={text.cancel} style={styles.confirmBackdrop} onPress={() => setConfirmOpen(false)}>
+          <Pressable style={styles.confirmCard} onPress={() => undefined}>
+            <View style={styles.confirmBadge}>
+              <Icon name="trash" size={22} color={Night.accent} />
+            </View>
+            <Text style={styles.confirmTitle}>{text.deleteTaskTitle}</Text>
+            <Text style={styles.confirmBody}>{text.deleteTaskBody}</Text>
+            <View style={styles.confirmActions}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={text.cancel}
+                onPress={() => setConfirmOpen(false)}
+                style={({ pressed }) => [styles.confirmCancel, pressed && styles.confirmPressed]}>
+                <Text style={styles.confirmCancelText}>{text.cancel}</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={text.delete}
+                disabled={busy}
+                onPress={() => {
+                  setConfirmOpen(false);
+                  void remove();
+                }}
+                style={({ pressed }) => [styles.confirmDelete, pressed && styles.confirmPressed]}>
+                <Text style={styles.confirmDeleteText}>{text.delete}</Text>
+              </Pressable>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }
@@ -584,5 +609,81 @@ const styles = StyleSheet.create({
     color: Night.text,
     fontSize: 15,
     padding: 0,
+  },
+  confirmBackdrop: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: 28,
+    backgroundColor: 'rgba(0,0,0,0.62)',
+  },
+  confirmCard: {
+    borderRadius: 24,
+    backgroundColor: '#2C2C2C',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: '#3F3F3F',
+    paddingHorizontal: 20,
+    paddingTop: 22,
+    paddingBottom: 18,
+    alignItems: 'center',
+  },
+  confirmBadge: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: Night.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  confirmTitle: {
+    marginTop: 14,
+    color: Night.text,
+    fontSize: 20,
+    lineHeight: 26,
+    fontWeight: 700,
+    textAlign: 'center',
+  },
+  confirmBody: {
+    marginTop: 8,
+    color: Night.muted,
+    fontSize: 15,
+    lineHeight: 22,
+    textAlign: 'center',
+  },
+  confirmActions: {
+    marginTop: 22,
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    gap: 10,
+  },
+  confirmCancel: {
+    flex: 1,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: '#3A3A3A',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+  },
+  confirmCancelText: {
+    color: Night.text,
+    fontSize: 16,
+    fontWeight: 700,
+  },
+  confirmDelete: {
+    flex: 1,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: Night.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+  },
+  confirmDeleteText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: 700,
+  },
+  confirmPressed: {
+    opacity: 0.78,
   },
 });
