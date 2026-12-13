@@ -9,6 +9,7 @@ const ICONS = {
   calendar: { ios: 'calendar', android: 'calendar_month', web: 'calendar_month' },
   settings: { ios: 'gearshape.fill', android: 'settings', web: 'settings' },
   plus: { ios: 'plus', android: 'add', web: 'add' },
+  minus: { ios: 'minus', android: 'remove', web: 'remove' },
   bell: { ios: 'bell', android: 'notifications', web: 'notifications' },
   back: { ios: 'chevron.left', android: 'chevron_left', web: 'chevron_left' },
   more: { ios: 'ellipsis', android: 'more_horiz', web: 'more_horiz' },

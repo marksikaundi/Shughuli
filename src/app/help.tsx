@@ -15,7 +15,7 @@ export default function HelpScreen() {
   useNightStatus();
   const insets = useSafeAreaInsets();
   const text = useCopy();
-  const [open, setOpen] = useState<number | null>(0);
+  const [open, setOpen] = useState<number | null>(null);
   const [query, setQuery] = useState('');
   const version = Constants.expoConfig?.version ?? '1.0.0';
 
@@ -103,7 +103,7 @@ export default function HelpScreen() {
                       <Icon name={item.icon} size={18} color={expanded ? '#FFFFFF' : Night.accent} />
                     </View>
                     <Text style={styles.questionText}>{item.q}</Text>
-                    <Icon name={expanded ? 'chevronDown' : 'chevron'} size={16} color={expanded ? Night.accent : Night.faint} />
+                    <Icon name={expanded ? 'minus' : 'plus'} size={16} color={expanded ? Night.accent : Night.faint} />
                   </Pressable>
                   {expanded ? <Text style={styles.answer}>{item.a}</Text> : null}
                 </View>
