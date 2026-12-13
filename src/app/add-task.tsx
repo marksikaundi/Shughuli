@@ -199,36 +199,37 @@ function TaskForm({ task, initialProject = '', initialDate = '' }: { task?: Task
             />
           </Field>
 
-          <Field label={text.dueDateTime}>
-            <View style={styles.dueRow}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={text.chooseDueDate}
-                onPress={() => {
-                  Keyboard.dismiss();
-                  setScheduleOpen('date');
-                }}
-                style={({ pressed }) => [styles.input, styles.dueField, pressed && styles.pressed]}>
-                <Icon name="calendar" size={16} color={Palette.ink} />
-                <Text style={styles.dueText} numberOfLines={1}>
-                  {dueLabel}
-                </Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={text.chooseTime}
-                onPress={() => {
-                  Keyboard.dismiss();
-                  setScheduleOpen('time');
-                }}
-                style={({ pressed }) => [styles.input, styles.timeField, pressed && styles.pressed]}>
-                <Icon name="clock" size={16} color={Palette.ink} />
-                <Text style={styles.dueText} numberOfLines={1}>
-                  {formatClock(start, timeFormat)}
-                  {editing ? '' : ` · ${duration} ${text.minutes}`}
-                </Text>
-              </Pressable>
-            </View>
+          <Field label={text.dueDate}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={text.chooseDueDate}
+              onPress={() => {
+                Keyboard.dismiss();
+                setScheduleOpen('date');
+              }}
+              style={({ pressed }) => [styles.input, pressed && styles.pressed]}>
+              <Icon name="calendar" size={16} color={Palette.ink} />
+              <Text style={styles.dueText} numberOfLines={1}>
+                {dueLabel}
+              </Text>
+            </Pressable>
+          </Field>
+
+          <Field label={text.time}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={text.chooseTime}
+              onPress={() => {
+                Keyboard.dismiss();
+                setScheduleOpen('time');
+              }}
+              style={({ pressed }) => [styles.input, pressed && styles.pressed]}>
+              <Icon name="clock" size={16} color={Palette.ink} />
+              <Text style={styles.dueText} numberOfLines={1}>
+                {formatClock(start, timeFormat)}
+                {editing ? '' : ` · ${duration} ${text.minutes}`}
+              </Text>
+            </Pressable>
           </Field>
 
           <Field label={text.priority}>
@@ -437,16 +438,6 @@ const styles = StyleSheet.create({
     color: Palette.danger,
     fontSize: 12,
     fontWeight: 600,
-  },
-  dueRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  dueField: {
-    flex: 1.35,
-  },
-  timeField: {
-    flex: 0.9,
   },
   dueText: {
     color: Palette.ink,

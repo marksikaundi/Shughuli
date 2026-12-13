@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { TimePopup } from '@/components/due-pickers';
 import { Icon, type IconName } from '@/components/icon';
 import { Night } from '@/constants/night';
 import { Layout } from '@/constants/palette';
@@ -49,6 +50,7 @@ export function QuickAdd({ onClose, bottomInset, initialDate = '' }: { onClose: 
   const [projectsOpen, setProjectsOpen] = useState(false);
   const [priorityOpen, setPriorityOpen] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);
+  const [timeOpen, setTimeOpen] = useState(false);
   const [remind, setRemind] = useState(false);
   const [busy, setBusy] = useState(false);
   const today = todayKey();
@@ -88,6 +90,7 @@ export function QuickAdd({ onClose, bottomInset, initialDate = '' }: { onClose: 
       setProjectsOpen(false);
       setPriorityOpen(false);
       setTagOpen(false);
+      setTimeOpen(false);
       setDateOpen(true);
       return;
     }
@@ -217,6 +220,25 @@ export function QuickAdd({ onClose, bottomInset, initialDate = '' }: { onClose: 
               onPress={() => openAction(id)}
             />
           ))}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={time ? formatClock(time, timeFormat) : text.time}
+            accessibilityState={{ selected: time !== null }}
+            onPress={() => {
+              setProjectsOpen(false);
+              setPriorityOpen(false);
+              setTagOpen(false);
+              setDateOpen(false);
+              setTimeOpen(true);
+            }}
+            style={[styles.chip, !showLabels && styles.chipIcon, time !== null && styles.chipOn]}>
+            <Icon name="clock" size={14} color={time !== null ? Night.accent : Night.muted} />
+            {showLabels ? (
+              <Text style={[styles.chipText, time !== null && styles.chipTextOn]} numberOfLines={1}>
+                {time ? formatClock(time, timeFormat) : text.time}
+              </Text>
+            ) : null}
+          </Pressable>
           <View style={styles.spacer} />
           <Pressable
             accessibilityRole="button"
@@ -244,6 +266,13 @@ export function QuickAdd({ onClose, bottomInset, initialDate = '' }: { onClose: 
           }}
         />
       ) : null}
+      <TimePopup
+        visible={timeOpen}
+        value={time ?? planningStart}
+        timeFormat={timeFormat}
+        onClose={() => setTimeOpen(false)}
+        onSelect={setTime}
+      />
     </View>
   );
 }
@@ -301,6 +330,7 @@ export function TaskDateSheet({
   const detectDates = usePreferencesStore((state) => state.prefs.detectDates);
   const nextWeekday = usePreferencesStore((state) => state.prefs.nextWeekday);
   const weekendDay = usePreferencesStore((state) => state.prefs.weekendDay);
+  const planningStart = usePreferencesStore((state) => state.prefs.planningStart);
   const today = todayKey();
   const tomorrow = shiftKey(today, 1);
   const weekend = toDateKey(upcomingWeekday(new Date(), weekendDay));
@@ -308,7 +338,7 @@ export function TaskDateSheet({
   const [draftDate, setDraftDate] = useState(date);
   const [draftTime, setDraftTime] = useState<string | null>(time);
   const [phrase, setPhrase] = useState(() => phraseFor(date, time, today, tomorrow, weekend, timeFormat, text));
-  const [timeOpen, setTimeOpen] = useState(time != null);
+  const [timeOpen, setTimeOpen] = useState(false);
   // Always start the calendar at today so past months are not offered when creating or rescheduling.
   const [origin] = useState(() => {
     const base = keyToDate(today);
@@ -326,14 +356,10 @@ export function TaskDateSheet({
   const summary = `${formatLocale(keyToDate(draftDate), { weekday: 'short', day: 'numeric', month: 'short' })} · ${
     selectedCount === 1 ? fill(text.taskCountOne, { count: selectedCount }) : fill(text.taskCountOther, { count: selectedCount })
   }`;
-  const slots = useMemo(() => {
-    const values = [];
-    for (let hour = 6; hour <= 22; hour += 1) {
-      values.push(`${String(hour).padStart(2, '0')}:00`);
-      if (hour < 22) values.push(`${String(hour).padStart(2, '0')}:30`);
-    }
-    return values;
-  }, []);
+  function applyTime(next: string) {
+    setDraftTime(next);
+    setPhrase(phraseFor(draftDate, next, today, tomorrow, weekend, timeFormat, text));
+  }
 
   function applyPhrase(raw: string) {
     if (!detectDates) return;
@@ -353,10 +379,7 @@ export function TaskDateSheet({
       setDraftDate(nextDate);
       setPhrase(phraseFor(nextDate, parsed.time ?? draftTime, today, tomorrow, weekend, timeFormat, text));
     }
-    if (parsed.time) {
-      setDraftTime(parsed.time);
-      setTimeOpen(true);
-    }
+    if (parsed.time) setDraftTime(parsed.time);
   }
 
   function choose(next: string) {
@@ -433,30 +456,12 @@ export function TaskDateSheet({
               </View>
             ))}
 
-            <Pressable accessibilityRole="button" onPress={() => setTimeOpen((open) => !open)} style={styles.timeRow}>
+            <Pressable accessibilityRole="button" accessibilityLabel={text.chooseTime} onPress={() => setTimeOpen(true)} style={styles.timeRow}>
               <Icon name="clock" size={18} color={Night.muted} />
-              <Text style={styles.timeLabel}>{draftTime ? formatClock(draftTime, timeFormat) : text.addTime}</Text>
+              <Text style={styles.timeLabel}>{draftTime ? formatClock(draftTime, timeFormat) : text.time}</Text>
+              <View style={styles.timeSpacer} />
+              <Icon name="chevron" size={16} color={Night.muted} />
             </Pressable>
-            {timeOpen ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.times}>
-                {slots.map((slot) => {
-                  const active = slot === draftTime;
-                  return (
-                    <Pressable
-                      key={slot}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: active }}
-                      onPress={() => {
-                        setDraftTime(slot);
-                        setPhrase(phraseFor(draftDate, slot, today, tomorrow, weekend, timeFormat, text));
-                      }}
-                      style={[styles.timeChip, active && styles.timeChipOn]}>
-                      <Text style={[styles.timeChipText, active && styles.timeChipTextOn]}>{formatClock(slot, timeFormat)}</Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            ) : null}
           </ScrollView>
 
           <Pressable
@@ -471,6 +476,14 @@ export function TaskDateSheet({
             <Text style={styles.saveText}>{text.save}</Text>
           </Pressable>
         </View>
+        <TimePopup
+          embedded
+          visible={timeOpen}
+          value={draftTime ?? planningStart}
+          timeFormat={timeFormat}
+          onClose={() => setTimeOpen(false)}
+          onSelect={applyTime}
+        />
       </View>
     </Modal>
   );
@@ -861,28 +874,8 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: 600,
   },
-  times: {
-    gap: 8,
-    paddingBottom: 12,
-  },
-  timeChip: {
-    height: 34,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    backgroundColor: Night.row,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  timeChipOn: {
-    backgroundColor: Night.accent,
-  },
-  timeChipText: {
-    color: Night.text,
-    fontSize: 13,
-    fontWeight: 600,
-  },
-  timeChipTextOn: {
-    fontWeight: 700,
+  timeSpacer: {
+    flex: 1,
   },
   save: {
     alignSelf: 'flex-end',

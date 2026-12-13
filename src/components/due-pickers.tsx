@@ -129,20 +129,28 @@ export function TimePopup({
   timeFormat,
   onClose,
   onSelect,
+  embedded = false,
 }: {
   visible: boolean;
   value: string;
   timeFormat: TimeFormat;
   onClose: () => void;
   onSelect: (value: string) => void;
+  /** Draw over an existing modal. A second modal does not show on top of the date sheet. */
+  embedded?: boolean;
 }) {
+  if (embedded && !visible) return null;
+  const card = (
+    <Pressable style={[styles.overlay, embedded && styles.embeddedOverlay]} onPress={onClose}>
+      <Pressable style={styles.card} onPress={() => undefined}>
+        {visible ? <TimeBody value={value} timeFormat={timeFormat} onClose={onClose} onSelect={onSelect} /> : null}
+      </Pressable>
+    </Pressable>
+  );
+  if (embedded) return card;
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.overlay} onPress={onClose}>
-        <Pressable style={styles.card} onPress={() => undefined}>
-          {visible ? <TimeBody value={value} timeFormat={timeFormat} onClose={onClose} onSelect={onSelect} /> : null}
-        </Pressable>
-      </Pressable>
+      {card}
     </Modal>
   );
 }
@@ -216,8 +224,14 @@ function TimeBody({
           </View>
         ) : null}
       </View>
-      <Pressable accessibilityRole="button" onPress={onClose} style={styles.done}>
-        <Text style={styles.doneText}>Done</Text>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => {
+          onSelect(joinClock(hour, minute, period, timeFormat));
+          onClose();
+        }}
+        style={styles.done}>
+        <Text style={styles.doneText}>{text.done}</Text>
       </Pressable>
     </>
   );
@@ -327,6 +341,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 20,
     backgroundColor: 'rgba(22, 22, 22, 0.45)',
+  },
+  embeddedOverlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    zIndex: 20,
   },
   card: {
     backgroundColor: Palette.white,

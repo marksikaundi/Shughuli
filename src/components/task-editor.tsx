@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { TimePopup } from '@/components/due-pickers';
 import { Icon, type IconName } from '@/components/icon';
 import { TaskDateSheet } from '@/components/quick-add';
 import { Night } from '@/constants/night';
@@ -49,6 +50,7 @@ export function TaskEditor({ task }: { task: Task }) {
   const [projectsOpen, setProjectsOpen] = useState(false);
   const [sectionsOpen, setSectionsOpen] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);
+  const [timeOpen, setTimeOpen] = useState(false);
   const [subtasksOpen, setSubtasksOpen] = useState(true);
   const [moreOpen, setMoreOpen] = useState(false);
   const [comment, setComment] = useState('');
@@ -205,6 +207,12 @@ export function TaskEditor({ task }: { task: Task }) {
             <Text style={[styles.fieldText, date === today && styles.todayText]}>{dateLabel}</Text>
           </Pressable>
 
+          <Pressable accessibilityRole="button" accessibilityLabel={text.chooseTime} onPress={() => setTimeOpen(true)} style={styles.field}>
+            <Icon name="clock" size={18} color={Night.muted} />
+            <Text style={styles.fieldText}>{text.time}</Text>
+            <Text style={styles.timeValue}>{formatClock(start, timeFormat)}</Text>
+          </Pressable>
+
           <View style={styles.chips}>
             <Chip icon="menu" label={text.description} onPress={() => setDescriptionOpen((open) => !open)} />
             <Chip icon="flag" label={text.priority} onPress={() => setPriorityOpen((open) => !open)} />
@@ -308,6 +316,13 @@ export function TaskEditor({ task }: { task: Task }) {
           }}
         />
       ) : null}
+      <TimePopup
+        visible={timeOpen}
+        value={start}
+        timeFormat={timeFormat}
+        onClose={() => setTimeOpen(false)}
+        onSelect={setStart}
+      />
     </KeyboardAvoidingView>
   );
 }
@@ -425,6 +440,12 @@ const styles = StyleSheet.create({
   fieldText: {
     color: Night.text,
     fontSize: 16,
+    fontWeight: 600,
+  },
+  timeValue: {
+    marginLeft: 'auto',
+    color: Night.muted,
+    fontSize: 15,
     fontWeight: 600,
   },
   todayText: {
