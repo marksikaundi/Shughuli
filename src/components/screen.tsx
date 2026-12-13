@@ -1,6 +1,7 @@
 import { useFocusEffect } from 'expo-router';
+import { setStatusBarStyle } from 'expo-status-bar';
 import { useCallback } from 'react';
-import { StatusBar, StyleSheet, View, type ViewProps } from 'react-native';
+import { StyleSheet, View, type ViewProps } from 'react-native';
 
 import { Night } from '@/constants/night';
 import { Layout, Palette } from '@/constants/palette';
@@ -8,8 +9,8 @@ import { Layout, Palette } from '@/constants/palette';
 export function useNightStatus() {
   useFocusEffect(
     useCallback(() => {
-      StatusBar.setBarStyle('light-content');
-      return () => StatusBar.setBarStyle('dark-content');
+      setStatusBarStyle('light');
+      return () => setStatusBarStyle('dark');
     }, []),
   );
 }

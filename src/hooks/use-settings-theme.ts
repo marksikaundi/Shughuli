@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
-import { StatusBar } from 'react-native';
 import { useFocusEffect } from 'expo-router';
+import { setStatusBarStyle } from 'expo-status-bar';
 
 import { accentById, type AccentId } from '@/data/preferences';
 import { Palette } from '@/constants/palette';
@@ -56,8 +56,8 @@ export function useSettingsTheme() {
 export function useScreenStatusBar(isDark: boolean) {
   useFocusEffect(
     useCallback(() => {
-      StatusBar.setBarStyle(isDark ? 'light-content' : 'dark-content');
-      return () => StatusBar.setBarStyle('dark-content');
+      setStatusBarStyle(isDark ? 'light' : 'dark');
+      return () => setStatusBarStyle('dark');
     }, [isDark]),
   );
 }

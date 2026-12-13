@@ -31,6 +31,7 @@
       "favicon": "./assets/shughuli.png"
     },
     "plugins": [
+      "./plugins/withEdgeToEdgeCleanup.js",
       [
         "expo-router",
         {
@@ -227,6 +228,15 @@
             }
           }
         ]
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true
+          }
+        }
       ]
     ],
     "experiments": {
